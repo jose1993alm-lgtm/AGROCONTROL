@@ -642,9 +642,40 @@
       return { icon: '🌤️', label: 'Variable' };
     }
 
+    function weatherIcon(code) {
+      if (code === 0) return { icon: '☀️', label: 'Despejado' };
+      if ([1, 2].includes(code)) return { icon: '⛅', label: 'Intervalos' };
+      if (code === 3) return { icon: '☁️', label: 'Cubierto' };
+      if ([45, 48].includes(code)) return { icon: '🌫️', label: 'Niebla' };
+      if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return { icon: '🌧️', label: 'Lluvia' };
+      if ([71, 73, 75, 77, 85, 86].includes(code)) return { icon: '🌨️', label: 'Nieve' };
+      if ([95, 96, 99].includes(code)) return { icon: '⛈️', label: 'Tormenta' };
+      return { icon: '🌤️', label: 'Variable' };
+    }
+
+    function windDirLabel(deg) {
+      if (deg === null || deg === undefined || Number.isNaN(Number(deg))) return '—';
+      const dirs = [
+        { name: 'N', arrow: '↓' },
+        { name: 'NE', arrow: '↙' },
+        { name: 'E', arrow: '←' },
+        { name: 'SE', arrow: '↖' },
+        { name: 'S', arrow: '↑' },
+        { name: 'SO', arrow: '↗' },
+        { name: 'O', arrow: '→' },
+        { name: 'NO', arrow: '↘' }
+      ];
+      const idx = Math.round(((Number(deg) % 360) + 360) % 360 / 45) % 8;
+      return `${dirs[idx].arrow} ${dirs[idx].name}`;
+    }
+
+    function fmtNum(val) {
+      return (val === null || val === undefined || Number.isNaN(Number(val))) ? '—' : Math.round(Number(val));
+    }
+
     function renderTiempo() {
       const cached = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || 'null');
-      const days = cached?.days || [];
+      const days = Array.isArray(cached?.days) ? cached.days : [];
       const current = cached?.current || null;
       const updated = cached?.updated
         ? `Actualizado: ${new Date(cached.updated).toLocaleString('es-ES')}`
@@ -654,20 +685,21 @@
       const currentCard = current
         ? `<div class="kpi" style="margin-bottom:12px">
              <div class="lbl">Ahora mismo · El Ejido</div>
-             <div class="val">${curInfo.icon} ${Math.round(current.temp)}° · ${curInfo.label}</div>
-             <div class="sub">Viento: ${Math.round(current.wind)} km/h</div>
+             <div class="val">${curInfo.icon} ${fmtNum(current.temp)}° · ${curInfo.label}</div>
+             <div class="sub">Viento: ${fmtNum(current.wind)} km/h (${windDirLabel(current.windDir)})</div>
            </div>`
         : '';
 
       const rows = days.length
         ? days.map(d => {
             const info = weatherIcon(d.code);
+            const dir = windDirLabel(d.windDir);
             return `<div class="item">
               <div>
                 <strong>${d.date}</strong> · ${info.icon} ${info.label}<br>
-                <span style="font-size:12px;color:var(--muted)">Lluvia ${d.rain}% · Viento ${d.wind} km/h (rachas ${d.gust} km/h)</span>
+                <span style="font-size:12px;color:var(--muted)">Lluvia ${fmtNum(d.rain)}% · Viento ${fmtNum(d.wind)} km/h (${dir}) · Rachas ${fmtNum(d.gust)} km/h</span>
               </div>
-              <strong>${d.min}° / ${d.max}°</strong>
+              <strong>${fmtNum(d.min)}° / ${fmtNum(d.max)}°</strong>
             </div>`;
           }).join('')
         : '<div style="color:var(--muted)">Cargando pronóstico de El Ejido...</div>';
@@ -685,8 +717,8 @@
           <div id="weatherRows">${rows}</div>
           <div style="margin-top:12px">
             <a class="btn btn-outline" style="display:block;text-align:center;text-decoration:none"
-               href="https://www.aemet.es/es/eltiempo/prediccion/municipios/ejido-el-04104"
-               target="_blank" rel="noopener">Abrir AEMET El Ejido</a>
+               href="https://www.aemet.es/"
+               target="_blank" rel="noopener">Abrir AEMET (buscar El Ejido)</a>
           </div>
         </div>
       `;
@@ -694,12 +726,17 @@
 
     async function fetchWeather(force = false) {
       const cached = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || 'null');
-      if (!force && cached && (Date.now() - cached.updated < 1800 * 1000)) return;
+      const hasNewFields = Boolean(
+        cached?.days?.[0] &&
+        cached.days[0].wind !== undefined &&
+        cached.days[0].windDir !== undefined
+      );
+      if (!force && hasNewFields && (Date.now() - cached.updated < 1800 * 1000)) return;
       try {
         const url =
           'https://api.open-meteo.com/v1/forecast?latitude=36.774&longitude=-2.814' +
-          '&current=temperature_2m,weather_code,wind_speed_10m' +
-          '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max' +
+          '&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m' +
+          '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant' +
           '&timezone=Europe%2FMadrid';
         const res = await fetch(url);
         if (!res.ok) throw new Error('HTTP');
@@ -709,7 +746,8 @@
           ? {
               temp: data.current.temperature_2m,
               code: data.current.weather_code,
-              wind: data.current.wind_speed_10m
+              wind: data.current.wind_speed_10m,
+              windDir: data.current.wind_direction_10m
             }
           : null;
 
@@ -720,7 +758,8 @@
           min: Math.round(data.daily.temperature_2m_min[i]),
           rain: data.daily.precipitation_probability_max?.[i] ?? 0,
           wind: Math.round(data.daily.wind_speed_10m_max?.[i] ?? 0),
-          gust: Math.round(data.daily.wind_gusts_10m_max?.[i] ?? 0)
+          gust: Math.round(data.daily.wind_gusts_10m_max?.[i] ?? 0),
+          windDir: data.daily.wind_direction_10m_dominant?.[i]
         }));
 
         localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ updated: Date.now(), current, days }));
