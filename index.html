@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#166534" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AgroControl" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>AgroControl — Calabacín</title>
+  <style>
+    :root {
+      --green: #166534;
+      --green-2: #15803d;
+      --green-soft: #dcfce7;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --gray-bar: #9ca3af;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --orange: #ea580c;
+      --orange-soft: #ffedd5;
+      --red: #dc2626;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--green);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    header small { display: block; opacity: .85; font-size: 12px; }
+    .hdr-actions { display: flex; gap: 8px; }
+    .hdr-btn {
+      background: rgba(255,255,255,.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .kpi .lbl { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-green { background: var(--green-2); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { width: auto; padding: 7px 11px; font-size: 12px; border-radius: 9px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .item:last-child { border-bottom: none; }
+    .del { background: #fee2e2; color: var(--red); border: none; border-radius: 8px; padding: 6px 10px; font-weight: 700; cursor: pointer; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill-blue { background: var(--blue-soft); color: var(--blue); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+    .pill-orange { background: var(--orange-soft); color: var(--orange); }
+    .pill-green { background: var(--green-soft); color: var(--green); }
+
+    /* Calendario unificado */
+    .cal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .dow { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 0; }
+    .day {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 92px;
+      padding: 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow: hidden;
+    }
+    .day.muted { opacity: .4; background: #f9fafb; }
+    .day.today { border: 2px solid var(--blue); }
+    .day-num { font-size: 11px; font-weight: 700; text-align: right; }
+    .bar {
+      font-size: 9.5px;
+      line-height: 1.15;
+      padding: 1.5px 3px;
+      border-radius: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .bar-cajas { background: var(--blue-soft); color: #1e3a8a; }
+    .bar-precio { background: #e5e7eb; color: #1f2937; }
+    .bar-horas { background: var(--green-soft); color: #14532d; }
+    .bar-trat { background: var(--amber-soft); color: #78350f; }
+    .bar-gasto { background: var(--orange-soft); color: #7c2d12; }
+
+    /* Modal inferior */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,.45);
+      display: none; align-items: flex-end; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #fff; width: 100%; max-width: 720px; margin: 0 auto;
+      border-radius: 20px 20px 0 0; padding: 18px; max-height: 86vh; overflow-y: auto;
+    }
+
+    /* Barra inferior */
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(6, 1fr);
+      z-index: 30; padding-bottom: env(safe-area-inset-bottom);
+    }
+    nav button {
+      border: none; background: transparent; padding: 8px 2px;
+      font-size: 10px; font-weight: 700; color: var(--muted);
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    nav button.active { color: var(--green-2); background: #f0fdf4; }
+    .toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      background: #111827; color: #fff; padding: 8px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 80; display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AgroControl</h1>
+      <small>Calabacín · 1 finca · Sin conexión</small>
+    </div>
+    <div class="hdr-actions">
+      <button class="hdr-btn" onclick="exportJSON()">Copia</button>
+      <button class="hdr-btn" onclick="document.getElementById('importFile').click()">Restaurar</button>
+      <button class="hdr-btn" onclick="exportCSV()">CSV</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+    </div>
+  </header>
+
+  <div id="toast" class="toast"></div>
+  <main id="app"></main>
+
+  <div id="dayModal" class="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div class="modal" id="dayModalContent"></div>
+  </div>
+
+  <nav>
+    <button data-tab="resumen" class="active" onclick="setTab('resumen')"><span>📊</span>Resumen</button>
+    <button data-tab="calendario" onclick="setTab('calendario')"><span>📅</span>Calendario</button>
+    <button data-tab="campo" onclick="setTab('campo')"><span>🧺</span>Campo</button>
+    <button data-tab="tratamientos" onclick="setTab('tratamientos')"><span>🧪</span>Tratam.</button>
+    <button data-tab="gastos" onclick="setTab('gastos')"><span>💶</span>Gastos</button>
+    <button data-tab="tiempo" onclick="setTab('tiempo')"><span>⛅</span>Tiempo</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'agrocontrol_pwa_v1';
+    const WEATHER_CACHE_KEY = 'agrocontrol_weather_cache_v1';
+
+    const DEFAULT_STATE = {
+      tab: 'resumen',
+      kgPorCaja: 15,
+      calMonth: '2026-12',
+      cosechas: [
+        { id: 1, fecha: '2026-12-01', cajas: 45, precioKg: 1.36 },
+        { id: 2, fecha: '2026-12-02', cajas: 47, precioKg: 1.41 },
+        { id: 3, fecha: '2026-12-03', cajas: 52, precioKg: 1.38 },
+        { id: 4, fecha: '2026-12-04', cajas: 51, precioKg: 1.55 },
+        { id: 5, fecha: '2026-12-05', cajas: 52, precioKg: 1.55 },
+        { id: 6, fecha: '2026-12-07', cajas: 52, precioKg: 1.53 },
+        { id: 7, fecha: '2026-12-08', cajas: 60, precioKg: 1.29 },
+        { id: 8, fecha: '2026-12-09', cajas: 48, precioKg: 1.29 },
+        { id: 9, fecha: '2026-12-10', cajas: 33, precioKg: 1.40 },
+        { id: 10, fecha: '2026-12-11', cajas: 35, precioKg: 1.29 },
+        { id: 11, fecha: '2026-12-12', cajas: 30, precioKg: 1.30 },
+        { id: 12, fecha: '2026-12-14', cajas: 32, precioKg: 1.21 },
+        { id: 13, fecha: '2026-12-15', cajas: 33, precioKg: 1.11 },
+        { id: 14, fecha: '2026-12-16', cajas: 32, precioKg: 1.11 },
+        { id: 15, fecha: '2026-12-17', cajas: 33, precioKg: 1.08 },
+        { id: 16, fecha: '2026-12-18', cajas: 32, precioKg: 1.01 },
+        { id: 17, fecha: '2026-12-19', cajas: 37, precioKg: 1.15 },
+        { id: 18, fecha: '2026-12-21', cajas: 23, precioKg: 1.20 },
+        { id: 19, fecha: '2026-12-22', cajas: 17, precioKg: 1.18 },
+        { id: 20, fecha: '2026-12-23', cajas: 26, precioKg: 1.22 },
+        { id: 21, fecha: '2026-12-24', cajas: 26, precioKg: 1.16 },
+        { id: 22, fecha: '2026-12-26', cajas: 36, precioKg: 1.25 }
+      ],
+      horas: [
+        { id: 101, fecha: '2026-12-01', trabajador: 'Antonio', horas: 8.5 },
+        { id: 102, fecha: '2026-12-02', trabajador: 'Antonio', horas: 8.5 },
+        { id: 103, fecha: '2026-12-03', trabajador: 'Antonio', horas: 8.5 },
+        { id: 104, fecha: '2026-12-04', trabajador: 'Antonio', horas: 8.5 },
+        { id: 105, fecha: '2026-12-05', trabajador: 'Antonio', horas: 8 },
+        { id: 106, fecha: '2026-12-07', trabajador: 'Antonio', horas: 8 },
+        { id: 107, fecha: '2026-12-09', trabajador: 'Antonio', horas: 5 },
+        { id: 108, fecha: '2026-12-10', trabajador: 'Antonio', horas: 5 },
+        { id: 109, fecha: '2026-12-12', trabajador: 'Antonio', horas: 5 },
+        { id: 110, fecha: '2026-12-15', trabajador: 'Antonio', horas: 5 },
+        { id: 111, fecha: '2026-12-16', trabajador: 'Antonio', horas: 5 },
+        { id: 112, fecha: '2026-12-17', trabajador: 'Antonio', horas: 8 },
+        { id: 113, fecha: '2026-12-18', trabajador: 'Antonio', horas: 8 },
+        { id: 114, fecha: '2026-12-19', trabajador: 'Antonio', horas: 5 },
+        { id: 115, fecha: '2026-12-21', trabajador: 'Antonio', horas: 5 },
+        { id: 116, fecha: '2026-12-22', trabajador: 'Antonio', horas: 5 },
+        { id: 117, fecha: '2026-12-23', trabajador: 'Antonio', horas: 5 },
+        { id: 118, fecha: '2026-12-26', trabajador: 'Antonio', horas: 5 }
+      ],
+      tratamientos: [
+        { id: 201, fecha: '2026-12-06', producto: 'Azufre mojable', dosis: '250 g/100L', notas: 'Preventivo oídio' },
+        { id: 202, fecha: '2026-12-11', producto: 'Aminoácidos + calcio', dosis: '200 cc/100L', notas: 'Cuaje y engorde' },
+        { id: 203, fecha: '2026-12-16', producto: 'Cobre sistémico', dosis: '150 cc/100L', notas: 'Refuerzo mata' },
+        { id: 204, fecha: '2026-12-26', producto: 'Bioestimulante radicular', dosis: '3 L/ha', notas: 'Frío nocturno' }
+      ],
+      gastos: [
+        { id: 301, fecha: '2026-12-03', categoria: 'Abonos', concepto: 'Nitrato cálcico', importe: 185 },
+        { id: 302, fecha: '2026-12-12', categoria: 'Sueldos', concepto: 'Pago semanal peón', importe: 340 },
+        { id: 303, fecha: '2026-12-19', categoria: 'Venenos', concepto: 'Acaricida específico', importe: 92 },
+        { id: 304, fecha: '2026-12-24', categoria: 'Sueldos', concepto: 'Pago semanal peón', importe: 310 }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.style.display = 'none', 2200);
+    }
+
+    function setTab(t) {
+      state.tab = t;
+      save();
+      document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+      render();
+    }
+
+    function fmtEur(n) { return (Number(n) || 0).toFixed(2).replace('.', ',') + ' €'; }
+
+    function totals() {
+      const kgBox = Number(state.kgPorCaja) || 15;
+      const cajas = state.cosechas.reduce((s, r) => s + Number(r.cajas || 0), 0);
+      const kilos = cajas * kgBox;
+      const ingresos = state.cosechas.reduce((s, r) => s + Number(r.cajas || 0) * kgBox * Number(r.precioKg || 0), 0);
+      const precioMed = kilos > 0 ? ingresos / kilos : 0;
+      const horas = state.horas.reduce((s, r) => s + Number(r.horas || 0), 0);
+      const gastos = state.gastos.reduce((s, r) => s + Number(r.importe || 0), 0);
+      const balance = ingresos - gastos;
+      const costeCaja = cajas > 0 ? gastos / cajas : 0;
+      return { kgBox, cajas, kilos, ingresos, precioMed, horas, gastos, balance, costeCaja };
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      if (state.tab === 'resumen') app.innerHTML = renderResumen();
+      else if (state.tab === 'calendario') app.innerHTML = renderCalendario();
+      else if (state.tab === 'campo') app.innerHTML = renderCampo();
+      else if (state.tab === 'tratamientos') app.innerHTML = renderTratamientos();
+      else if (state.tab === 'gastos') app.innerHTML = renderGastos();
+      else if (state.tab === 'tiempo') { app.innerHTML = renderTiempo(); fetchWeather(false); }
+    }
+
+    function renderResumen() {
+      const t = totals();
+      const byCat = ['Abonos', 'Venenos', 'Sueldos', 'Otros'].map(c => {
+        const sum = state.gastos.filter(g => g.categoria === c).reduce((a, b) => a + Number(b.importe || 0), 0);
+        return `<div class="item"><span>${c}</span><strong>${fmtEur(sum)}</strong></div>`;
+      }).join('');
+      return `
+        <div class="card">
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0">Resumen de campaña</h2>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span style="font-size:12px;color:var(--muted)">Kg/caja:</span>
+              <input type="number" min="1" step="0.5" value="${t.kgBox}" style="width:74px;margin:0;padding:6px 8px" onchange="state.kgPorCaja=Number(this.value)||15;save();render();toast('Equivalencia actualizada')" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="kpi"><div class="lbl">Cajas recogidas</div><div class="val">${t.cajas}</div><div class="sub">${t.kilos.toLocaleString('es-ES')} kg (${t.kgBox} kg/caja)</div></div>
+            <div class="kpi"><div class="lbl">Precio medio almacén</div><div class="val">${t.precioMed.toFixed(2).replace('.', ',')} €/kg</div><div class="sub">Ingresos: ${fmtEur(t.ingresos)}</div></div>
+            <div class="kpi"><div class="lbl">Gastos totales</div><div class="val">${fmtEur(t.gastos)}</div><div class="sub">${fmtEur(t.costeCaja)} / caja</div></div>
+            <div class="kpi"><div class="lbl">Balance estimado</div><div class="val" style="color:${t.balance>=0?'var(--green-2)':'var(--red)'}">${fmtEur(t.balance)}</div><div class="sub">Horas peón: ${t.horas} h</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Gastos por categoría</h2>
+          ${byCat}
+        </div>
+        <div class="card">
+          <h2>Instalar en el menú del móvil</h2>
+          <p style="margin:0;font-size:13px;color:var(--muted);line-height:1.45">
+            Abre esta página en <strong>Chrome</strong> (Android) → menú <strong>⋮</strong> → <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>. En <strong>Safari</strong> (iPhone) → <strong>Compartir</strong> → <strong>Añadir a pantalla de inicio</strong>.
+          </p>
+        </div>
+      `;
+    }
+
+    function renderCalendario() {
+      const [y, m] = state.calMonth.split('-').map(Number);
+      const first = new Date(y, m - 1, 1);
+      const startDow = (first.getDay() + 6) % 7;
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const prevDays = new Date(y, m - 1, 0).getDate();
+      const monthLabel = first.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' });
+
+      const cells = [];
+      for (let i = startDow - 1; i >= 0; i--) {
+        cells.push({ d: prevDays - i, iso: null, muted: true });
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        cells.push({ d, iso, muted: false });
+      }
+      while (cells.length % 7 !== 0) {
+        cells.push({ d: cells.length - (startDow + daysInMonth) + 1, iso: null, muted: true });
+      }
+
+      const dows = ['lun','mar','mié','jue','vie','sáb','dom'].map(d => `<div class="dow">${d}</div>`).join('');
+      const htmlCells = cells.map(c => {
+        if (c.muted) return `<div class="day muted"><div class="day-num">${c.d}</div></div>`;
+        const cos = state.cosechas.filter(x => x.fecha === c.iso);
+        const hrs = state.horas.filter(x => x.fecha === c.iso);
+        const trs = state.tratamientos.filter(x => x.fecha === c.iso);
+        const gas = state.gastos.filter(x => x.fecha === c.iso);
+
+        const cajasSum = cos.reduce((a,b)=>a+Number(b.cajas||0),0);
+        const precioAvg = cos.length ? (cos.reduce((a,b)=>a+Number(b.precioKg||0),0)/cos.length) : 0;
+        const hrsSum = hrs.reduce((a,b)=>a+Number(b.horas||0),0);
+        const gasSum = gas.reduce((a,b)=>a+Number(b.importe||0),0);
+
+        let bars = '';
+        if (cajasSum) bars += `<div class="bar bar-cajas">${cajasSum} cajas</div>`;
+        if (precioAvg) bars += `<div class="bar bar-precio">${precioAvg.toFixed(2)} €/kg</div>`;
+        if (hrsSum) bars += `<div class="bar bar-horas">${hrsSum} h</div>`;
+        trs.forEach(t => bars += `<div class="bar bar-trat">${t.producto}</div>`);
+        if (gasSum) bars += `<div class="bar bar-gasto">-${gasSum} €</div>`;
+
+        const isToday = c.iso === '2026-12-26';
+        return `<div class="day ${isToday?'today':''}" onclick="openDay('${c.iso}')"><div class="day-num">${c.d}</div>${bars}</div>`;
+      }).join('');
+
+      return `
+        <div class="card">
+          <div class="cal-hdr">
+            <button class="btn btn-outline btn-sm" onclick="shiftMonth(-1)">◀</button>
+            <strong style="font-size:16px;text-transform:capitalize">${monthLabel}</strong>
+            <button class="btn btn-outline btn-sm" onclick="shiftMonth(1)">▶</button>
+          </div>
+          <div class="cal-grid">${dows}${htmlCells}</div>
+        </div>
+      `;
+    }
+
+    function shiftMonth(delta) {
+      const [y, m] = state.calMonth.split('-').map(Number);
+      const dt = new Date(y, m - 1 + delta, 1);
+      state.calMonth = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`;
+      save();
+      render();
+    }
+
+    function openDay(iso) {
+      const kgBox = Number(state.kgPorCaja) || 15;
+      const cos = state.cosechas.filter(x => x.fecha === iso);
+      const hrs = state.horas.filter(x => x.fecha === iso);
+      const trs = state.tratamientos.filter(x => x.fecha === iso);
+      const gas = state.gastos.filter(x => x.fecha === iso);
+
+      const cajasSum = cos.reduce((a,b)=>a+Number(b.cajas||0),0);
+      const kgSum = cajasSum * kgBox;
+      const impSum = cos.reduce((a,b)=>a+Number(b.cajas||0)*kgBox*Number(b.precioKg||0),0);
+
+      const listHtml = (arr, fn) => arr.length ? arr.map(fn).join('') : `<div style="font-size:13px;color:var(--muted)">Sin registros</div>`;
+
+      document.getElementById('dayModalContent').innerHTML = `
+        <div class="row" style="margin-bottom:10px">
+          <h2 style="margin:0">Día ${iso}</h2>
+          <button class="btn btn-outline btn-sm" onclick="closeModal()">Cerrar</button>
+        </div>
+        <div class="kpi" style="margin-bottom:12px">
+          <div class="lbl">Cosecha estimada</div>
+          <div class="val">${cajasSum} cajas · ${kgSum} kg</div>
+          <div class="sub">Importe estimado: ${fmtEur(impSum)}</div>
+        </div>
+        <h3 style="font-size:14px;margin:8px 0 4px">Cosechas</h3>
+        ${listHtml(cos, r => `<div class="item"><span>${r.cajas} cajas (${r.cajas*kgBox} kg) · ${Number(r.precioKg).toFixed(2)} €/kg</span><button class="del" onclick="delItem('cosechas',${r.id},'${iso}')">✕</button></div>`)}
+        <h3 style="font-size:14px;margin:8px 0 4px">Horas trabajador</h3>
+        ${listHtml(hrs, r => `<div class="item"><span>${r.trabajador}: ${r.horas} h</span><button class="del" onclick="delItem('horas',${r.id},'${iso}')">✕</button></div>`)}
+        <h3 style="font-size:14px;margin:8px 0 4px">Tratamientos</h3>
+        ${listHtml(trs, r => `<div class="item"><span>${r.producto} (${r.dosis||''})</span><button class="del" onclick="delItem('tratamientos',${r.id},'${iso}')">✕</button></div>`)}
+        <h3 style="font-size:14px;margin:8px 0 4px">Gastos</h3>
+        ${listHtml(gas, r => `<div class="item"><span>${r.categoria} · ${r.concepto}: ${fmtEur(r.importe)}</span><button class="del" onclick="delItem('gastos',${r.id},'${iso}')">✕</button></div>`)}
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
+        <h3 style="font-size:14px;margin:0 0 8px">Añadir rápido en ${iso}</h3>
+        <div class="grid-2">
+          <div><label>Cajas</label><input id="qCajas" type="number" min="0" placeholder="Ej. 36" /></div>
+          <div><label>Precio almacén (€/kg)</label><input id="qPrecio" type="number" step="0.01" placeholder="Ej. 1.25" /></div>
+        </div>
+        <div class="grid-2">
+          <div><label>Trabajador</label><input id="qTrab" type="text" value="Antonio" /></div>
+          <div><label>Horas</label><input id="qHoras" type="number" step="0.5" placeholder="Ej. 5" /></div>
+        </div>
+        <button class="btn btn-green" onclick="saveQuickDay('${iso}')">Guardar en este día</button>
+      `;
+      document.getElementById('dayModal').classList.add('open');
+    }
+    function closeModal() { document.getElementById('dayModal').classList.remove('open'); }
+    function delItem(key, id, iso) {
+      state[key] = state[key].filter(x => x.id !== id);
+      save(); render(); openDay(iso); toast('Eliminado');
+    }
+    function saveQuickDay(iso) {
+      const cajas = Number(document.getElementById('qCajas').value || 0);
+      const precioKg = Number(document.getElementById('qPrecio').value || 0);
+      const trab = (document.getElementById('qTrab').value || 'Trabajador').trim();
+      const horas = Number(document.getElementById('qHoras').value || 0);
+      if (cajas > 0) state.cosechas.push({ id: Date.now()+1, fecha: iso, cajas, precioKg });
+      if (horas > 0) state.horas.push({ id: Date.now()+2, fecha: iso, trabajador: trab, horas });
+      save(); render(); openDay(iso); toast('Guardado en el calendario');
+    }
+
+    function renderCampo() {
+      const kgBox = Number(state.kgPorCaja) || 15;
+      const cosRows = [...state.cosechas].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,15).map(r =>
+        `<div class="item"><div><strong>${r.fecha}</strong> · ${r.cajas} cajas (${r.cajas*kgBox} kg)<br><span style="font-size:12px;color:var(--muted)">Precio: ${Number(r.precioKg).toFixed(2)} €/kg</span></div><button class="del" onclick="state.cosechas=state.cosechas.filter(x=>x.id!==${r.id});save();render()">✕</button></div>`
+      ).join('');
+      const hrRows = [...state.horas].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,15).map(r =>
+        `<div class="item"><div><strong>${r.fecha}</strong> · ${r.trabajador}: <strong>${r.horas} h</strong></div><button class="del" onclick="state.horas=state.horas.filter(x=>x.id!==${r.id});save();render()">✕</button></div>`
+      ).join('');
+      return `
+        <div class="card">
+          <h2>Cosecha diaria (calabacín)</h2>
+          <label>Fecha</label><input id="cFecha" type="date" value="2026-12-26" />
+          <div class="grid-2">
+            <div><label>Cajas recogidas</label><input id="cCajas" type="number" min="0" oninput="calcKgPreview()" /></div>
+            <div><label>Precio medio almacén (€/kg)</label><input id="cPrecio" type="number" step="0.01" min="0" /></div>
+          </div>
+          <div id="kgPreview" style="font-size:13px;color:var(--muted);margin-bottom:8px">Equivalencia: 0 kg</div>
+          <button class="btn btn-green" onclick="addCosecha()">Guardar cosecha</button>
+        </div>
+        <div class="card">
+          <h2>Horas del trabajador (sin precio/hora)</h2>
+          <label>Fecha</label><input id="hFecha" type="date" value="2026-12-26" />
+          <div class="grid-2">
+            <div><label>Nombre</label><input id="hNombre" type="text" value="Antonio" /></div>
+            <div><label>Horas</label><input id="hHoras" type="number" step="0.5" min="0" /></div>
+          </div>
+          <button class="btn btn-green" onclick="addHoras()">Guardar horas</button>
+        </div>
+        <div class="card"><h2>Últimas cosechas</h2>${cosRows}</div>
+        <div class="card"><h2>Últimas horas</h2>${hrRows}</div>
+      `;
+    }
+    function calcKgPreview() {
+      const c = Number(document.getElementById('cCajas').value || 0);
+      const kg = c * (Number(state.kgPorCaja) || 15);
+      document.getElementById('kgPreview').textContent = `Equivalencia: ${kg} kg (${state.kgPorCaja} kg/caja)`;
+    }
+    function addCosecha() {
+      const fecha = document.getElementById('cFecha').value;
+      const cajas = Number(document.getElementById('cCajas').value || 0);
+      const precioKg = Number(document.getElementById('cPrecio').value || 0);
+      if (!fecha || cajas <= 0) return toast('Indica fecha y cajas');
+      state.cosechas.push({ id: Date.now(), fecha, cajas, precioKg });
+      save(); render(); toast('Cosecha guardada');
+    }
+    function addHoras() {
+      const fecha = document.getElementById('hFecha').value;
+      const trabajador = (document.getElementById('hNombre').value || 'Trabajador').trim();
+      const horas = Number(document.getElementById('hHoras').value || 0);
+      if (!fecha || horas <= 0) return toast('Indica fecha y horas');
+      state.horas.push({ id: Date.now(), fecha, trabajador, horas });
+      save(); render(); toast('Horas guardadas');
+    }
+
+    function renderTratamientos() {
+      const rows = [...state.tratamientos].sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(r =>
+        `<div class="item"><div><strong>${r.fecha}</strong> · ${r.producto}<br><span style="font-size:12px;color:var(--muted)">${r.dosis||''} ${r.notas ? '· '+r.notas : ''}</span></div><button class="del" onclick="state.tratamientos=state.tratamientos.filter(x=>x.id!==${r.id});save();render()">✕</button></div>`
+      ).join('');
+      return `
+        <div class="card">
+          <h2>Sulfatos y tratamientos especiales</h2>
+          <label>Fecha</label><input id="tFecha" type="date" value="2026-12-26" />
+          <label>Producto / sulfato</label><input id="tProd" type="text" placeholder="Ej. Azufre, aminoácidos, cobre..." />
+          <div class="grid-2">
+            <div><label>Dosis</label><input id="tDosis" type="text" placeholder="Ej. 250 g/100L" /></div>
+            <div><label>Notas</label><input id="tNotas" type="text" placeholder="Ej. Mata fuerte" /></div>
+          </div>
+          <button class="btn btn-green" onclick="addTrat()">Guardar tratamiento</button>
+        </div>
+        <div class="card"><h2>Historial de tratamientos</h2>${rows || '<div style="color:var(--muted)">Sin registros</div>'}</div>
+      `;
+    }
+    function addTrat() {
+      const fecha = document.getElementById('tFecha').value;
+      const producto = (document.getElementById('tProd').value || '').trim();
+      const dosis = (document.getElementById('tDosis').value || '').trim();
+      const notas = (document.getElementById('tNotas').value || '').trim();
+      if (!fecha || !producto) return toast('Indica fecha y producto');
+      state.tratamientos.push({ id: Date.now(), fecha, producto, dosis, notas });
+      save(); render(); toast('Tratamiento guardado');
+    }
+
+    function renderGastos() {
+      const rows = [...state.gastos].sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(r =>
+        `<div class="item"><div><span class="pill pill-orange">${r.categoria}</span> <strong>${r.concepto}</strong><br><span style="font-size:12px;color:var(--muted)">${r.fecha}</span></div><div style="display:flex;align-items:center;gap:8px"><strong>${fmtEur(r.importe)}</strong><button class="del" onclick="state.gastos=state.gastos.filter(x=>x.id!==${r.id});save();render()">✕</button></div></div>`
+      ).join('');
+      return `
+        <div class="card">
+          <h2>Registrar gasto</h2>
+          <label>Fecha</label><input id="gFecha" type="date" value="2026-12-26" />
+          <label>Categoría</label>
+          <select id="gCat">
+            <option>Abonos</option>
+            <option>Venenos</option>
+            <option>Sueldos</option>
+            <option>Otros</option>
+          </select>
+          <label>Concepto</label><input id="gConc" type="text" placeholder="Ej. Nitrato, pago semanal..." />
+          <label>Importe (€)</label><input id="gImp" type="number" step="0.01" min="0" />
+          <button class="btn btn-green" onclick="addGasto()">Guardar gasto</button>
+        </div>
+        <div class="card"><h2>Gastos registrados</h2>${rows || '<div style="color:var(--muted)">Sin gastos</div>'}</div>
+      `;
+    }
+    function addGasto() {
+      const fecha = document.getElementById('gFecha').value;
+      const categoria = document.getElementById('gCat').value;
+      const concepto = (document.getElementById('gConc').value || categoria).trim();
+      const importe = Number(document.getElementById('gImp').value || 0);
+      if (!fecha || importe <= 0) return toast('Indica fecha e importe');
+      state.gastos.push({ id: Date.now(), fecha, categoria, concepto, importe });
+      save(); render(); toast('Gasto guardado');
+    }
+
+    function renderTiempo() {
+      const cached = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || 'null');
+      const days = cached?.days || [
+        { date: '2026-12-26', max: 17, min: 9, rain: 10 },
+        { date: '2026-12-27', max: 16, min: 8, rain: 20 },
+        { date: '2026-12-28', max: 16, min: 9, rain: 15 },
+        { date: '2026-12-29', max: 15, min: 8, rain: 30 },
+        { date: '2026-12-30', max: 16, min: 9, rain: 10 },
+        { date: '2026-12-31', max: 17, min: 10, rain: 5 },
+        { date: '2027-01-01', max: 16, min: 9, rain: 10 }
+      ];
+      const rows = days.map(d => `<div class="item"><span><strong>${d.date}</strong> · Lluvia ${d.rain}%</span><span>${d.min}° / <strong>${d.max}°</strong></span></div>`).join('');
+      return `
+        <div class="card">
+          <div class="row">
+            <h2 style="margin:0">Tiempo semanal (El Ejido)</h2>
+            <button class="btn btn-outline btn-sm" onclick="fetchWeather(true)">Actualizar</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin:6px 0 10px">${cached ? 'Caché guardada: ' + cached.updated : 'Previsión base (sin conexión)'}</div>
+          ${rows}
+        </div>
+      `;
+    }
+    async function fetchWeather(showMsg) {
+      try {
+        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=36.774&longitude=-2.903&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FMadrid');
+        if (!res.ok) return;
+        const data = await res.json();
+        const days = data.daily.time.map((date, i) => ({
+          date,
+          max: Math.round(data.daily.temperature_2m_max[i]),
+          min: Math.round(data.daily.temperature_2m_min[i]),
+          rain: data.daily.precipitation_probability_max[i] ?? 0
+        }));
+        const payload = { updated: new Date().toLocaleString('es-ES'), days };
+        localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(payload));
+        if (state.tab === 'tiempo' && showMsg) { render(); toast('Tiempo actualizado'); }
+      } catch {
+        if (showMsg) toast('Sin cobertura: usando caché');
+      }
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'agrocontrol-backup.json';
+      a.click();
+      toast('Copia JSON descargada');
+    }
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+          save(); render(); toast('Copia restaurada');
+        } catch { toast('Archivo no válido'); }
+      };
+      reader.readAsText(file);
+    }
+    function exportCSV() {
+      const kgBox = Number(state.kgPorCaja) || 15;
+      const lines = ['fecha,tipo,detalle,cantidad_o_importe,precio_kg'];
+      state.cosechas.forEach(r => lines.push(`${r.fecha},cosecha,${r.cajas} cajas (${r.cajas*kgBox} kg),${r.cajas},${r.precioKg}`));
+      state.horas.forEach(r => lines.push(`${r.fecha},horas,${r.trabajador},${r.horas},`));
+      state.tratamientos.forEach(r => lines.push(`${r.fecha},tratamiento,"${r.producto} ${r.dosis||''}",,`));
+      state.gastos.forEach(r => lines.push(`${r.fecha},gasto,"${r.categoria} - ${r.concepto}",${r.importe},`));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'agrocontrol-campana.csv';
+      a.click();
+      toast('CSV descargado');
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    render();
+  </script>
+</body>
+</html>
