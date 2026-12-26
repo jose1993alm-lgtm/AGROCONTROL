@@ -47,21 +47,24 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
       box-shadow: 0 2px 8px rgba(0,0,0,.12);
     }
     header h1 { margin: 0; font-size: 18px; font-weight: 700; }
     header small { display: block; opacity: .85; font-size: 12px; }
-    .hdr-actions { display: flex; gap: 8px; }
+    .hdr-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .hdr-btn {
       background: rgba(255,255,255,.16);
       color: #fff;
       border: 1px solid rgba(255,255,255,.28);
       border-radius: 10px;
-      padding: 7px 10px;
-      font-size: 12px;
+      padding: 6px 9px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
     }
+    .hdr-btn.danger { background: rgba(220,38,38,.35); border-color: rgba(254,202,202,.6); }
     main { max-width: 720px; margin: 0 auto; padding: 14px; }
     .card {
       background: var(--card);
@@ -117,10 +120,7 @@
     .item:last-child { border-bottom: none; }
     .del { background: #fee2e2; color: var(--red); border: none; border-radius: 8px; padding: 6px 10px; font-weight: 700; cursor: pointer; }
     .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-    .pill-blue { background: var(--blue-soft); color: var(--blue); }
-    .pill-amber { background: var(--amber-soft); color: var(--amber); }
     .pill-orange { background: var(--orange-soft); color: var(--orange); }
-    .pill-green { background: var(--green-soft); color: var(--green); }
 
     /* Calendario unificado */
     .cal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
@@ -198,6 +198,7 @@
       <button class="hdr-btn" onclick="exportJSON()">Copia</button>
       <button class="hdr-btn" onclick="document.getElementById('importFile').click()">Restaurar</button>
       <button class="hdr-btn" onclick="exportCSV()">CSV</button>
+      <button class="hdr-btn danger" onclick="clearAllData()">Borrar todo</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
     </div>
   </header>
@@ -219,76 +220,40 @@
   </nav>
 
   <script>
-    const STORAGE_KEY = 'agrocontrol_pwa_v1';
+    const STORAGE_KEY = 'agrocontrol_pwa_v2';
     const WEATHER_CACHE_KEY = 'agrocontrol_weather_cache_v1';
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function currentMonthISO() {
+      return todayISO().slice(0, 7);
+    }
 
     const DEFAULT_STATE = {
       tab: 'resumen',
       kgPorCaja: 15,
-      calMonth: '2026-12',
-      cosechas: [
-        { id: 1, fecha: '2026-12-01', cajas: 45, precioKg: 1.36 },
-        { id: 2, fecha: '2026-12-02', cajas: 47, precioKg: 1.41 },
-        { id: 3, fecha: '2026-12-03', cajas: 52, precioKg: 1.38 },
-        { id: 4, fecha: '2026-12-04', cajas: 51, precioKg: 1.55 },
-        { id: 5, fecha: '2026-12-05', cajas: 52, precioKg: 1.55 },
-        { id: 6, fecha: '2026-12-07', cajas: 52, precioKg: 1.53 },
-        { id: 7, fecha: '2026-12-08', cajas: 60, precioKg: 1.29 },
-        { id: 8, fecha: '2026-12-09', cajas: 48, precioKg: 1.29 },
-        { id: 9, fecha: '2026-12-10', cajas: 33, precioKg: 1.40 },
-        { id: 10, fecha: '2026-12-11', cajas: 35, precioKg: 1.29 },
-        { id: 11, fecha: '2026-12-12', cajas: 30, precioKg: 1.30 },
-        { id: 12, fecha: '2026-12-14', cajas: 32, precioKg: 1.21 },
-        { id: 13, fecha: '2026-12-15', cajas: 33, precioKg: 1.11 },
-        { id: 14, fecha: '2026-12-16', cajas: 32, precioKg: 1.11 },
-        { id: 15, fecha: '2026-12-17', cajas: 33, precioKg: 1.08 },
-        { id: 16, fecha: '2026-12-18', cajas: 32, precioKg: 1.01 },
-        { id: 17, fecha: '2026-12-19', cajas: 37, precioKg: 1.15 },
-        { id: 18, fecha: '2026-12-21', cajas: 23, precioKg: 1.20 },
-        { id: 19, fecha: '2026-12-22', cajas: 17, precioKg: 1.18 },
-        { id: 20, fecha: '2026-12-23', cajas: 26, precioKg: 1.22 },
-        { id: 21, fecha: '2026-12-24', cajas: 26, precioKg: 1.16 },
-        { id: 22, fecha: '2026-12-26', cajas: 36, precioKg: 1.25 }
-      ],
-      horas: [
-        { id: 101, fecha: '2026-12-01', trabajador: 'Antonio', horas: 8.5 },
-        { id: 102, fecha: '2026-12-02', trabajador: 'Antonio', horas: 8.5 },
-        { id: 103, fecha: '2026-12-03', trabajador: 'Antonio', horas: 8.5 },
-        { id: 104, fecha: '2026-12-04', trabajador: 'Antonio', horas: 8.5 },
-        { id: 105, fecha: '2026-12-05', trabajador: 'Antonio', horas: 8 },
-        { id: 106, fecha: '2026-12-07', trabajador: 'Antonio', horas: 8 },
-        { id: 107, fecha: '2026-12-09', trabajador: 'Antonio', horas: 5 },
-        { id: 108, fecha: '2026-12-10', trabajador: 'Antonio', horas: 5 },
-        { id: 109, fecha: '2026-12-12', trabajador: 'Antonio', horas: 5 },
-        { id: 110, fecha: '2026-12-15', trabajador: 'Antonio', horas: 5 },
-        { id: 111, fecha: '2026-12-16', trabajador: 'Antonio', horas: 5 },
-        { id: 112, fecha: '2026-12-17', trabajador: 'Antonio', horas: 8 },
-        { id: 113, fecha: '2026-12-18', trabajador: 'Antonio', horas: 8 },
-        { id: 114, fecha: '2026-12-19', trabajador: 'Antonio', horas: 5 },
-        { id: 115, fecha: '2026-12-21', trabajador: 'Antonio', horas: 5 },
-        { id: 116, fecha: '2026-12-22', trabajador: 'Antonio', horas: 5 },
-        { id: 117, fecha: '2026-12-23', trabajador: 'Antonio', horas: 5 },
-        { id: 118, fecha: '2026-12-26', trabajador: 'Antonio', horas: 5 }
-      ],
-      tratamientos: [
-        { id: 201, fecha: '2026-12-06', producto: 'Azufre mojable', dosis: '250 g/100L', notas: 'Preventivo oídio' },
-        { id: 202, fecha: '2026-12-11', producto: 'Aminoácidos + calcio', dosis: '200 cc/100L', notas: 'Cuaje y engorde' },
-        { id: 203, fecha: '2026-12-16', producto: 'Cobre sistémico', dosis: '150 cc/100L', notas: 'Refuerzo mata' },
-        { id: 204, fecha: '2026-12-26', producto: 'Bioestimulante radicular', dosis: '3 L/ha', notas: 'Frío nocturno' }
-      ],
-      gastos: [
-        { id: 301, fecha: '2026-12-03', categoria: 'Abonos', concepto: 'Nitrato cálcico', importe: 185 },
-        { id: 302, fecha: '2026-12-12', categoria: 'Sueldos', concepto: 'Pago semanal peón', importe: 340 },
-        { id: 303, fecha: '2026-12-19', categoria: 'Venenos', concepto: 'Acaricida específico', importe: 92 },
-        { id: 304, fecha: '2026-12-24', categoria: 'Sueldos', concepto: 'Pago semanal peón', importe: 310 }
-      ]
+      calMonth: currentMonthISO(),
+      cosechas: [],
+      horas: [],
+      tratamientos: [],
+      gastos: []
     };
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(DEFAULT_STATE);
-        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          cosechas: Array.isArray(parsed.cosechas) ? parsed.cosechas : [],
+          horas: Array.isArray(parsed.horas) ? parsed.horas : [],
+          tratamientos: Array.isArray(parsed.tratamientos) ? parsed.tratamientos : [],
+          gastos: Array.isArray(parsed.gastos) ? parsed.gastos : []
+        };
       } catch {
         return structuredClone(DEFAULT_STATE);
       }
@@ -303,7 +268,72 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(window._t);
-      window._t = setTimeout(() => el.style.display = 'none', 2200);
+      window._t = setTimeout(() => el.style.display = 'none', 2400);
+    }
+
+    function clearAllData() {
+      if (!confirm('¿Borrar todas las cosechas, horas, tratamientos y gastos?')) return;
+      state.cosechas = [];
+      state.horas = [];
+      state.tratamientos = [];
+      state.gastos = [];
+      save();
+      render();
+      toast('Datos borrados');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `agrocontrol-copia-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Copia descargada');
+    }
+
+    function importJSON(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          state = {
+            ...structuredClone(DEFAULT_STATE),
+            ...data,
+            cosechas: Array.isArray(data.cosechas) ? data.cosechas : [],
+            horas: Array.isArray(data.horas) ? data.horas : [],
+            tratamientos: Array.isArray(data.tratamientos) ? data.tratamientos : [],
+            gastos: Array.isArray(data.gastos) ? data.gastos : []
+          };
+          save();
+          render();
+          toast('Copia restaurada');
+        } catch {
+          toast('Archivo JSON no válido');
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    }
+
+    function exportCSV() {
+      const rows = [['tipo', 'fecha', 'detalle', 'cantidad', 'importe_eur']];
+      state.cosechas.forEach(r => rows.push(['cosecha', r.fecha, `${r.precioKg} €/kg`, r.cajas, (r.cajas * (state.kgPorCaja||15) * r.precioKg).toFixed(2)]));
+      state.horas.forEach(r => rows.push(['horas', r.fecha, r.trabajador, r.horas, '']));
+      state.tratamientos.forEach(r => rows.push(['tratamiento', r.fecha, `${r.producto} (${r.dosis||''})`, '', '']));
+      state.gastos.forEach(r => rows.push(['gasto', r.fecha, `${r.categoria} - ${r.concepto}`, '', r.importe]));
+      const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `agrocontrol-${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('CSV exportado');
     }
 
     function setTab(t) {
@@ -329,6 +359,7 @@
     }
 
     function render() {
+      document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
       const app = document.getElementById('app');
       if (state.tab === 'resumen') app.innerHTML = renderResumen();
       else if (state.tab === 'calendario') app.innerHTML = renderCalendario();
@@ -364,12 +395,6 @@
           <h2>Gastos por categoría</h2>
           ${byCat}
         </div>
-        <div class="card">
-          <h2>Instalar en el menú del móvil</h2>
-          <p style="margin:0;font-size:13px;color:var(--muted);line-height:1.45">
-            Abre esta página en <strong>Chrome</strong> (Android) → menú <strong>⋮</strong> → <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>. En <strong>Safari</strong> (iPhone) → <strong>Compartir</strong> → <strong>Añadir a pantalla de inicio</strong>.
-          </p>
-        </div>
       `;
     }
 
@@ -380,18 +405,12 @@
       const daysInMonth = new Date(y, m, 0).getDate();
       const prevDays = new Date(y, m - 1, 0).getDate();
       const monthLabel = first.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' });
+      const today = todayISO();
 
       const cells = [];
-      for (let i = startDow - 1; i >= 0; i--) {
-        cells.push({ d: prevDays - i, iso: null, muted: true });
-      }
-      for (let d = 1; d <= daysInMonth; d++) {
-        const iso = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-        cells.push({ d, iso, muted: false });
-      }
-      while (cells.length % 7 !== 0) {
-        cells.push({ d: cells.length - (startDow + daysInMonth) + 1, iso: null, muted: true });
-      }
+      for (let i = startDow - 1; i >= 0; i--) cells.push({ d: prevDays - i, iso: null, muted: true });
+      for (let d = 1; d <= daysInMonth; d++) cells.push({ d, iso: `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, muted: false });
+      while (cells.length % 7 !== 0) cells.push({ d: cells.length - (startDow + daysInMonth) + 1, iso: null, muted: true });
 
       const dows = ['lun','mar','mié','jue','vie','sáb','dom'].map(d => `<div class="dow">${d}</div>`).join('');
       const htmlCells = cells.map(c => {
@@ -413,8 +432,7 @@
         trs.forEach(t => bars += `<div class="bar bar-trat">${t.producto}</div>`);
         if (gasSum) bars += `<div class="bar bar-gasto">-${gasSum} €</div>`;
 
-        const isToday = c.iso === '2026-12-26';
-        return `<div class="day ${isToday?'today':''}" onclick="openDay('${c.iso}')"><div class="day-num">${c.d}</div>${bars}</div>`;
+        return `<div class="day ${c.iso===today?'today':''}" onclick="openDay('${c.iso}')"><div class="day-num">${c.d}</div>${bars}</div>`;
       }).join('');
 
       return `
@@ -447,7 +465,6 @@
       const cajasSum = cos.reduce((a,b)=>a+Number(b.cajas||0),0);
       const kgSum = cajasSum * kgBox;
       const impSum = cos.reduce((a,b)=>a+Number(b.cajas||0)*kgBox*Number(b.precioKg||0),0);
-
       const listHtml = (arr, fn) => arr.length ? arr.map(fn).join('') : `<div style="font-size:13px;color:var(--muted)">Sin registros</div>`;
 
       document.getElementById('dayModalContent').innerHTML = `
@@ -468,7 +485,6 @@
         ${listHtml(trs, r => `<div class="item"><span>${r.producto} (${r.dosis||''})</span><button class="del" onclick="delItem('tratamientos',${r.id},'${iso}')">✕</button></div>`)}
         <h3 style="font-size:14px;margin:8px 0 4px">Gastos</h3>
         ${listHtml(gas, r => `<div class="item"><span>${r.categoria} · ${r.concepto}: ${fmtEur(r.importe)}</span><button class="del" onclick="delItem('gastos',${r.id},'${iso}')">✕</button></div>`)}
-
         <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
         <h3 style="font-size:14px;margin:0 0 8px">Añadir rápido en ${iso}</h3>
         <div class="grid-2">
@@ -476,7 +492,7 @@
           <div><label>Precio almacén (€/kg)</label><input id="qPrecio" type="number" step="0.01" placeholder="Ej. 1.25" /></div>
         </div>
         <div class="grid-2">
-          <div><label>Trabajador</label><input id="qTrab" type="text" value="Antonio" /></div>
+          <div><label>Trabajador</label><input id="qTrab" type="text" placeholder="Nombre" /></div>
           <div><label>Horas</label><input id="qHoras" type="number" step="0.5" placeholder="Ej. 5" /></div>
         </div>
         <button class="btn btn-green" onclick="saveQuickDay('${iso}')">Guardar en este día</button>
@@ -499,17 +515,18 @@
     }
 
     function renderCampo() {
+      const hoy = todayISO();
       const kgBox = Number(state.kgPorCaja) || 15;
       const cosRows = [...state.cosechas].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,15).map(r =>
         `<div class="item"><div><strong>${r.fecha}</strong> · ${r.cajas} cajas (${r.cajas*kgBox} kg)<br><span style="font-size:12px;color:var(--muted)">Precio: ${Number(r.precioKg).toFixed(2)} €/kg</span></div><button class="del" onclick="state.cosechas=state.cosechas.filter(x=>x.id!==${r.id});save();render()">✕</button></div>`
-      ).join('');
+      ).join('') || '<div style="color:var(--muted)">Sin cosechas</div>';
       const hrRows = [...state.horas].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,15).map(r =>
         `<div class="item"><div><strong>${r.fecha}</strong> · ${r.trabajador}: <strong>${r.horas} h</strong></div><button class="del" onclick="state.horas=state.horas.filter(x=>x.id!==${r.id});save();render()">✕</button></div>`
-      ).join('');
+      ).join('') || '<div style="color:var(--muted)">Sin horas</div>';
       return `
         <div class="card">
           <h2>Cosecha diaria (calabacín)</h2>
-          <label>Fecha</label><input id="cFecha" type="date" value="2026-12-26" />
+          <label>Fecha</label><input id="cFecha" type="date" value="${hoy}" />
           <div class="grid-2">
             <div><label>Cajas recogidas</label><input id="cCajas" type="number" min="0" oninput="calcKgPreview()" /></div>
             <div><label>Precio medio almacén (€/kg)</label><input id="cPrecio" type="number" step="0.01" min="0" /></div>
@@ -518,10 +535,10 @@
           <button class="btn btn-green" onclick="addCosecha()">Guardar cosecha</button>
         </div>
         <div class="card">
-          <h2>Horas del trabajador (sin precio/hora)</h2>
-          <label>Fecha</label><input id="hFecha" type="date" value="2026-12-26" />
+          <h2>Horas del trabajador</h2>
+          <label>Fecha</label><input id="hFecha" type="date" value="${hoy}" />
           <div class="grid-2">
-            <div><label>Nombre</label><input id="hNombre" type="text" value="Antonio" /></div>
+            <div><label>Nombre</label><input id="hNombre" type="text" placeholder="Nombre" /></div>
             <div><label>Horas</label><input id="hHoras" type="number" step="0.5" min="0" /></div>
           </div>
           <button class="btn btn-green" onclick="addHoras()">Guardar horas</button>
@@ -553,13 +570,14 @@
     }
 
     function renderTratamientos() {
+      const hoy = todayISO();
       const rows = [...state.tratamientos].sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(r =>
         `<div class="item"><div><strong>${r.fecha}</strong> · ${r.producto}<br><span style="font-size:12px;color:var(--muted)">${r.dosis||''} ${r.notas ? '· '+r.notas : ''}</span></div><button class="del" onclick="state.tratamientos=state.tratamientos.filter(x=>x.id!==${r.id});save();render()">✕</button></div>`
       ).join('');
       return `
         <div class="card">
           <h2>Sulfatos y tratamientos especiales</h2>
-          <label>Fecha</label><input id="tFecha" type="date" value="2026-12-26" />
+          <label>Fecha</label><input id="tFecha" type="date" value="${hoy}" />
           <label>Producto / sulfato</label><input id="tProd" type="text" placeholder="Ej. Azufre, aminoácidos, cobre..." />
           <div class="grid-2">
             <div><label>Dosis</label><input id="tDosis" type="text" placeholder="Ej. 250 g/100L" /></div>
@@ -581,13 +599,14 @@
     }
 
     function renderGastos() {
+      const hoy = todayISO();
       const rows = [...state.gastos].sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(r =>
         `<div class="item"><div><span class="pill pill-orange">${r.categoria}</span> <strong>${r.concepto}</strong><br><span style="font-size:12px;color:var(--muted)">${r.fecha}</span></div><div style="display:flex;align-items:center;gap:8px"><strong>${fmtEur(r.importe)}</strong><button class="del" onclick="state.gastos=state.gastos.filter(x=>x.id!==${r.id});save();render()">✕</button></div></div>`
       ).join('');
       return `
         <div class="card">
           <h2>Registrar gasto</h2>
-          <label>Fecha</label><input id="gFecha" type="date" value="2026-12-26" />
+          <label>Fecha</label><input id="gFecha" type="date" value="${hoy}" />
           <label>Categoría</label>
           <select id="gCat">
             <option>Abonos</option>
@@ -614,84 +633,52 @@
 
     function renderTiempo() {
       const cached = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || 'null');
-      const days = cached?.days || [
-        { date: '2026-12-26', max: 17, min: 9, rain: 10 },
-        { date: '2026-12-27', max: 16, min: 8, rain: 20 },
-        { date: '2026-12-28', max: 16, min: 9, rain: 15 },
-        { date: '2026-12-29', max: 15, min: 8, rain: 30 },
-        { date: '2026-12-30', max: 16, min: 9, rain: 10 },
-        { date: '2026-12-31', max: 17, min: 10, rain: 5 },
-        { date: '2027-01-01', max: 16, min: 9, rain: 10 }
-      ];
-      const rows = days.map(d => `<div class="item"><span><strong>${d.date}</strong> · Lluvia ${d.rain}%</span><span>${d.min}° / <strong>${d.max}°</strong></span></div>`).join('');
+      const days = cached?.days || [];
+      const updated = cached?.updated ? `Actualizado: ${new Date(cached.updated).toLocaleString('es-ES')}` : 'Sin datos guardados todavía';
+      const rows = days.length
+        ? days.map(d => `<div class="item"><span><strong>${d.date}</strong> · Lluvia ${d.rain}%</span><span>${d.min}° / <strong>${d.max}°</strong></span></div>`).join('')
+        : '<div style="color:var(--muted)">Cargando pronóstico de El Ejido...</div>';
       return `
         <div class="card">
-          <div class="row">
-            <h2 style="margin:0">Tiempo semanal (El Ejido)</h2>
+          <div class="row" style="margin-bottom:8px">
+            <div>
+              <h2 style="margin:0">Tiempo semanal (El Ejido)</h2>
+              <small style="color:var(--muted)">${updated}</small>
+            </div>
             <button class="btn btn-outline btn-sm" onclick="fetchWeather(true)">Actualizar</button>
           </div>
-          <div style="font-size:12px;color:var(--muted);margin:6px 0 10px">${cached ? 'Caché guardada: ' + cached.updated : 'Previsión base (sin conexión)'}</div>
-          ${rows}
+          <div id="weatherRows">${rows}</div>
         </div>
       `;
     }
-    async function fetchWeather(showMsg) {
+
+    async function fetchWeather(force = false) {
+      const cached = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || 'null');
+      if (!force && cached && (Date.now() - cached.updated < 3600 * 1000)) return;
       try {
-        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=36.774&longitude=-2.903&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FMadrid');
-        if (!res.ok) return;
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=36.774&longitude=-2.814&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FMadrid';
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP');
         const data = await res.json();
-        const days = data.daily.time.map((date, i) => ({
+        const days = (data.daily?.time || []).slice(0, 7).map((date, i) => ({
           date,
           max: Math.round(data.daily.temperature_2m_max[i]),
           min: Math.round(data.daily.temperature_2m_min[i]),
           rain: data.daily.precipitation_probability_max[i] ?? 0
         }));
-        const payload = { updated: new Date().toLocaleString('es-ES'), days };
+        const payload = { updated: Date.now(), days };
         localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(payload));
-        if (state.tab === 'tiempo' && showMsg) { render(); toast('Tiempo actualizado'); }
+        if (state.tab === 'tiempo') {
+          document.getElementById('app').innerHTML = renderTiempo();
+          if (force) toast('Tiempo actualizado');
+        }
       } catch {
-        if (showMsg) toast('Sin cobertura: usando caché');
+        if (force) toast('No se pudo actualizar el tiempo');
       }
     }
 
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'agrocontrol-backup.json';
-      a.click();
-      toast('Copia JSON descargada');
-    }
-    function importJSON(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          state = { ...structuredClone(DEFAULT_STATE), ...parsed };
-          save(); render(); toast('Copia restaurada');
-        } catch { toast('Archivo no válido'); }
-      };
-      reader.readAsText(file);
-    }
-    function exportCSV() {
-      const kgBox = Number(state.kgPorCaja) || 15;
-      const lines = ['fecha,tipo,detalle,cantidad_o_importe,precio_kg'];
-      state.cosechas.forEach(r => lines.push(`${r.fecha},cosecha,${r.cajas} cajas (${r.cajas*kgBox} kg),${r.cajas},${r.precioKg}`));
-      state.horas.forEach(r => lines.push(`${r.fecha},horas,${r.trabajador},${r.horas},`));
-      state.tratamientos.forEach(r => lines.push(`${r.fecha},tratamiento,"${r.producto} ${r.dosis||''}",,`));
-      state.gastos.forEach(r => lines.push(`${r.fecha},gasto,"${r.categoria} - ${r.concepto}",${r.importe},`));
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'agrocontrol-campana.csv';
-      a.click();
-      toast('CSV descargado');
-    }
-
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
     }
     render();
   </script>
